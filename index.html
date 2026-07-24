@@ -1,15 +1,19 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-   <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#000000">
     <title>Armonía Ilustrada</title>
     <!-- Enlaces al ícono y configuración de la app -->
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icono.png">
     <style>
         /* --- ESTILOS GENERALES --- */
-        body {
+        html, body {
             background-color: #000000; 
             color: #ffffff;
             font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -18,6 +22,8 @@
             overflow: hidden; 
             user-select: none; 
             touch-action: none;
+            overscroll-behavior: none; /* Bloquea el rebote nativo de Android/iOS */
+            -webkit-user-select: none;
         }
 
         h1 {
@@ -188,6 +194,7 @@
             background-color: #000000; 
             position: relative;
             overflow: hidden;
+            touch-action: none; /* Asegura que el canvas no interfiera con gestos nativos */
         }
         
         #mundo {
@@ -196,6 +203,7 @@
             position: absolute;
             transform-origin: 0 0;
             background-color: #000000;
+            will-change: transform; /* Optimización extra de rendimiento para GPU */
         }
 
         #svg-lineas {
@@ -1019,7 +1027,7 @@
             escala = newEscala;
             
             actualizarCamara();
-        });
+        }, { passive: false }); // Previene conflictos de scroll nativo
 
         let initialPinchDistance = null;
         let initialScale = 1;
