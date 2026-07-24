@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.lucasgonzmusic4.twa",
+        "sha256_cert_fingerprints": ["A2:EE:EB:0F:87:55:A0:C1:1E:61:18:1E:13:FF:41:C3:D2:6B:C4:64:55:9B:7C:07:0E:0B:C3:6B:A3:AF:15:32"]
+      }
+    }]
