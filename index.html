@@ -384,7 +384,6 @@
             <button class="btn-icono" onclick="volverAlInicio()">⟵</button>
             <div style="display: flex; align-items: center; justify-content: center;">
                 <span id="titulo-arbol">C Mayor</span>
-                <!-- BOTOÓN DE CENTRADO ACTUALIZADO A LAS COORDENADAS 3000, 3000 -->
                 <button class="btn-icono" style="margin-left: 15px; font-size: 1.2em; border: 1px solid rgba(255,255,255,0.2); border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;" onclick="centrarCamara(3000, 3000, 1.0)">🎯</button>
             </div>
             <button class="btn-icono" onclick="prepararGuardado()">💾</button>
@@ -392,6 +391,7 @@
         
         <div id="lienzo-arbol">
             <div id="mundo">
+                <!-- Se agregó dinámicamente el contenedor de flechas (defs) desde JS -->
                 <svg id="svg-lineas"></svg>
                 <div id="nodos-container" style="position: absolute; top:0; left:0; width:100%; height:100%;"></div>
             </div>
@@ -551,7 +551,7 @@
             cambiarPantalla('pantalla-arbol');
             
             document.getElementById('nodos-container').innerHTML = '';
-            document.getElementById('svg-lineas').innerHTML = '';
+            document.getElementById('svg-lineas').innerHTML = ''; // Se limpia el mapa viejo
 
             construirMandalaExtendido(notaSeleccionada, tipoVisual);
             
@@ -589,7 +589,7 @@
         function construirMandalaExtendido(raiz, tipo) {
             arbolActual = [];
             conexionesActuales = [];
-            let cx = 3000, cy = 3000, idCounter = 0; // CENTRO ULTRA COMPACTO
+            let cx = 3000, cy = 3000, idCounter = 0; 
 
             arbolActual.push({ id: idCounter++, x: cx, y: cy, nota: raiz, tipo: tipo, grado: "I", color: COLORES.tonica, isPort: true, ring: 0 });
 
@@ -600,7 +600,6 @@
             const tension_alta = [{n:7, t:"7b9", g:"V7b9"}, {n:7, t:"7#9", g:"V7alt"}, {n:1, t:"7", g:"SubV7"}, {n:10, t:"13", g:"bVII13"}];
             const puertos = [{n:0, t:"Mayor", g:"I"}, {n:0, t:"add9", g:"I"}, {n:0, t:"maj7", g:"I"}, {n:0, t:"6/9", g:"I"}];
 
-            // NODOS ULTRA COMPACTADOS (saltos de solo 250px)
             let anillos = [
                 { r: 250,  n: 6,  banco: diatonic_base,  isPort: false }, 
                 { r: 500,  n: 10, banco: diatonic_color, isPort: false }, 
@@ -623,7 +622,6 @@
                     let x = cx + anillo.r * Math.cos(angle);
                     let y = cy + anillo.r * Math.sin(angle);
 
-                    // Buscar padres para evitar repeticiones (física primero)
                     let prevRingNodes = arbolActual.filter(n => n.ring === index);
                     let nearestParents = [];
                     if (prevRingNodes.length > 0) {
@@ -686,37 +684,56 @@
                 ringStartIds.push(idCounter);
             });
 
-            // --- REGLA DE ORO FÍSICA: CERO LÍNEAS CRUZADAS ---
+            // --- REGLA DE ORO: DIRECCIÓN Y ANTI-NODOS AISLADOS ---
             for (let r = 1; r < anillos.length; r++) {
                 let currentRingNodes = arbolActual.filter(n => n.ring === r + 1);
                 let prevRingNodes = arbolActual.filter(n => n.ring === r);
 
+                let padresConHijos = new Set(); // Registramos quiénes ya tienen descendencia
+
                 currentRingNodes.forEach(nodoActual => {
-                    // PASO 1: Encontramos los 2 nodos más cercanos físicamente en el anillo anterior
+                    // PASO 1: El hijo busca a los 2 padres más cercanos
                     let nearestPhysical = prevRingNodes.map(n => {
                         return { id: n.id, n: n, dist: Math.hypot(n.x - nodoActual.x, n.y - nodoActual.y) };
                     }).sort((a, b) => a.dist - b.dist).slice(0, 2);
 
-                    // PASO 2: Solo entre esos 2 más cercanos, elegimos el que mejor suena armónicamente
+                    // PASO 2: Se queda con el que mejor suena armónicamente
                     let bestParent = nearestPhysical.sort((a, b) => {
                         return calcularDistanciaArmonica(a.n, nodoActual) - calcularDistanciaArmonica(b.n, nodoActual);
                     })[0];
 
-                    // Esto garantiza que la línea sea limpia, corta y no pase por debajo de ningún otro nodo
-                    conexionesActuales.push([nodoActual.id, bestParent.id]);
+                    // Trazamos la línea DESDE EL PADRE HACIA EL HIJO para que la flecha apunte bien
+                    conexionesActuales.push([bestParent.id, nodoActual.id]);
+                    padresConHijos.add(bestParent.id); // Este padre ya cumplió, tiene descendencia
+                });
+
+                // PASO 3: ANTI-AISLAMIENTO. Revisamos el anillo anterior. ¿Algún acorde se quedó sin conectar hacia adelante?
+                prevRingNodes.forEach(padre => {
+                    if (!padresConHijos.has(padre.id)) {
+                        // Si está aislado, buscamos el hijo más lógico (por distancia + armonía) y forzamos la conexión
+                        let bestChild = currentRingNodes.map(hijo => {
+                            let distFisica = Math.hypot(padre.x - hijo.x, padre.y - hijo.y);
+                            let pesoArm = calcularDistanciaArmonica(padre, hijo);
+                            return { id: hijo.id, score: distFisica + pesoArm };
+                        }).sort((a, b) => a.score - b.score)[0];
+                        
+                        if (bestChild) {
+                            conexionesActuales.push([padre.id, bestChild.id]);
+                        }
+                    }
                 });
             }
 
-            // Conectar el núcleo con el primer anillo
+            // Conectar el centro (Raíz) con el primer anillo (del Centro hacia afuera)
             for (let i = ringStartIds[0]; i < ringStartIds[1]; i++) {
                 conexionesActuales.push([0, i]);
             }
 
-            // Dibujar todo
+            // DIBUJAR FLECHAS Y NODOS
             conexionesActuales.forEach(par => {
-                let nodoA = arbolActual.find(n => n.id === par[0]);
-                let nodoB = arbolActual.find(n => n.id === par[1]);
-                if(nodoA && nodoB) dibujarLineaSVG(nodoA.x, nodoA.y, nodoB.x, nodoB.y, nodoB.color);
+                let nodoPadre = arbolActual.find(n => n.id === par[0]);
+                let nodoHijo = arbolActual.find(n => n.id === par[1]);
+                if(nodoPadre && nodoHijo) dibujarLineaSVG(nodoPadre.x, nodoPadre.y, nodoHijo.x, nodoHijo.y, nodoHijo.color);
             });
 
             arbolActual.forEach(nodo => {
@@ -724,16 +741,61 @@
             });
         }
 
+        // --- DIBUJADO DE LÍNEAS CON FLECHAS DIRECCIONALES ---
         function dibujarLineaSVG(x1, y1, x2, y2, colorNeon) {
             let svg = document.getElementById('svg-lineas');
+            
+            // Creamos un ID único para la flecha según su color
+            let colorHex = colorNeon.replace('#', '');
+            let markerId = 'arrow-' + colorHex;
+            
+            // Si la flecha de este color no existe, la inyectamos dinámicamente
+            if (!document.getElementById(markerId)) {
+                let defs = svg.querySelector('defs');
+                if (!defs) {
+                    defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
+                    svg.appendChild(defs);
+                }
+                let marker = document.createElementNS("http://www.w3.org/2000/svg", "marker");
+                marker.setAttribute("id", markerId);
+                marker.setAttribute("viewBox", "0 0 10 10");
+                marker.setAttribute("refX", "8"); // Alinea la punta de la flecha con el final de la línea
+                marker.setAttribute("refY", "5");
+                marker.setAttribute("markerWidth", "6");
+                marker.setAttribute("markerHeight", "6");
+                marker.setAttribute("orient", "auto"); 
+                
+                let path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                path.setAttribute("d", "M 0 0 L 8 5 L 0 10 z"); // Triángulo perfecto de neón
+                path.setAttribute("fill", colorNeon);
+                marker.appendChild(path);
+                defs.appendChild(marker);
+            }
+
+            // Matemática para que la línea no pise al nodo circular (nodos radio 50px)
+            let dx = x2 - x1;
+            let dy = y2 - y1;
+            let dist = Math.hypot(dx, dy);
+            
+            if (dist < 60) return; // Evita bugs visuales si dos nodos terminan muy juntos
+
+            let paddingTarget = 62; // Frena la línea 62 píxeles antes del centro del hijo (para dejar lugar a la flecha)
+            let endX = x2 - (dx / dist) * paddingTarget;
+            let endY = y2 - (dy / dist) * paddingTarget;
+            
+            let paddingStart = 50; // Arranca la línea desde el borde del padre, no desde su centro
+            let startX = x1 + (dx / dist) * paddingStart;
+            let startY = y1 + (dy / dist) * paddingStart;
+
             let linea = document.createElementNS("http://www.w3.org/2000/svg", "line");
-            linea.setAttribute("x1", x1);
-            linea.setAttribute("y1", y1);
-            linea.setAttribute("x2", x2);
-            linea.setAttribute("y2", y2);
+            linea.setAttribute("x1", startX);
+            linea.setAttribute("y1", startY);
+            linea.setAttribute("x2", endX);
+            linea.setAttribute("y2", endY);
             linea.setAttribute("stroke", colorNeon);
-            linea.setAttribute("stroke-opacity", "0.45"); 
+            linea.setAttribute("stroke-opacity", "0.55"); 
             linea.setAttribute("stroke-width", "3");
+            linea.setAttribute("marker-end", `url(#${markerId})`); // Le clavamos la flecha en la punta
             linea.style.filter = `drop-shadow(0px 0px 5px ${colorNeon})`; 
             svg.appendChild(linea);
         }
