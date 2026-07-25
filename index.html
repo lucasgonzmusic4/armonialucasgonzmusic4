@@ -391,7 +391,6 @@
         
         <div id="lienzo-arbol">
             <div id="mundo">
-                <!-- Se agregó dinámicamente el contenedor de flechas (defs) desde JS -->
                 <svg id="svg-lineas"></svg>
                 <div id="nodos-container" style="position: absolute; top:0; left:0; width:100%; height:100%;"></div>
             </div>
@@ -551,37 +550,31 @@
             cambiarPantalla('pantalla-arbol');
             
             document.getElementById('nodos-container').innerHTML = '';
-            document.getElementById('svg-lineas').innerHTML = ''; // Se limpia el mapa viejo
+            document.getElementById('svg-lineas').innerHTML = ''; 
 
             construirMandalaExtendido(notaSeleccionada, tipoVisual);
             
             centrarCamara(3000, 3000, 1.0);
         }
 
-        // --- EL CEREBRO DE TEORÍA MUSICAL ---
+        // --- CEREBRO FUNCIONAL: Evalúa si un movimiento es lógicamente válido ---
         function calcularDistanciaArmonica(n1, n2) {
             let i1 = NOTAS.indexOf(n1.nota);
             let i2 = NOTAS.indexOf(n2.nota);
             let diffUp = (i2 - i1 + 12) % 12; 
             
-            let t1 = n1.tipo;
-            let t2 = n2.tipo;
-            
             let penalizacion = 0;
             
-            if (diffUp === 1) {
-                if (!(t1.includes("7") && (t2.includes("maj7") || t2.includes("7")))) {
-                    penalizacion += 10000;
-                }
-            }
-            if ((t1.includes("dim") || t1.includes("m7b5")) && (t2.includes("dim") || t2.includes("m7b5") || t2.includes("aug"))) {
-                penalizacion += 10000;
-            }
-            if (diffUp === 6 && !t1.includes("7") && !t2.includes("7")) {
-                penalizacion += 5000;
-            }
-            if (diffUp === 5 || diffUp === 7) penalizacion -= 2000; 
-            if (diffUp === 3 || diffUp === 4 || diffUp === 8 || diffUp === 9) penalizacion -= 1000; 
+            // Recompensa resoluciones fuertes (Quinta descendente = +5 semitonos, SubV7 = +11 semitonos)
+            if (diffUp === 5 || diffUp === 11) penalizacion -= 3000; 
+            // Recompensa resoluciones engañosas (V -> vi)
+            if (diffUp === 2) penalizacion -= 1000;
+            // Movimientos por cuartas y terceras
+            if (diffUp === 7 || diffUp === 3 || diffUp === 4) penalizacion -= 500;
+            
+            // Penaliza saltos injustificados o estancamientos
+            if (diffUp === 6) penalizacion += 5000;
+            if (diffUp === 0 && n1.tipo === n2.tipo) penalizacion += 10000; 
 
             return penalizacion;
         }
@@ -591,29 +584,59 @@
             conexionesActuales = [];
             let cx = 3000, cy = 3000, idCounter = 0; 
 
+            // NÚCLEO
             arbolActual.push({ id: idCounter++, x: cx, y: cy, nota: raiz, tipo: tipo, grado: "I", color: COLORES.tonica, isPort: true, ring: 0 });
 
-            const diatonic_base = [{n:5, t:"Mayor", g:"IV"}, {n:2, t:"m", g:"ii"}, {n:9, t:"m", g:"vi"}, {n:4, t:"m", g:"iii"}, {n:7, t:"Mayor", g:"V"}];
-            const diatonic_color = [{n:5, t:"maj7", g:"IVmaj7"}, {n:2, t:"m7", g:"ii7"}, {n:9, t:"m7", g:"vi7"}, {n:7, t:"7", g:"V7"}, {n:2, t:"m9", g:"ii9"}, {n:9, t:"m9", g:"vi9"}];
-            const tension_suave = [{n:2, t:"7", g:"V/V"}, {n:4, t:"7", g:"V/vi"}, {n:10, t:"maj7", g:"bVII"}, {n:5, t:"m7", g:"iv"}, {n:11, t:"m7b5", g:"vii°"}];
-            const tension_media = [{n:8, t:"maj7", g:"bVI"}, {n:1, t:"maj7", g:"bII"}, {n:7, t:"sus4", g:"V7sus4"}, {n:6, t:"dim7", g:"#iv°"}, {n:5, t:"m6", g:"iv6"}];
-            const tension_alta = [{n:7, t:"7b9", g:"V7b9"}, {n:7, t:"7#9", g:"V7alt"}, {n:1, t:"7", g:"SubV7"}, {n:10, t:"13", g:"bVII13"}];
-            const puertos = [{n:0, t:"Mayor", g:"I"}, {n:0, t:"add9", g:"I"}, {n:0, t:"maj7", g:"I"}, {n:0, t:"6/9", g:"I"}];
+            // BANCOS FUNCIONALES ESTRICTOS
+            const capa1_elab = [
+                {n:5, t:"Mayor", g:"IV"}, {n:5, t:"maj7", g:"IVmaj7"}, 
+                {n:2, t:"m", g:"ii"}, {n:2, t:"m7", g:"ii7"},
+                {n:9, t:"m", g:"vi"}, {n:9, t:"m7", g:"vi7"},
+                {n:4, t:"m", g:"iii"}
+            ];
+            const capa2_dom = [
+                {n:7, t:"Mayor", g:"V"}, {n:7, t:"7", g:"V7"}, 
+                {n:7, t:"9", g:"V9"}, {n:7, t:"sus4", g:"V7sus4"}, 
+                {n:11, t:"m7b5", g:"vii°"}
+            ];
+            const capa3_res = [
+                {n:0, t:"Mayor", g:"I"}, {n:0, t:"maj7", g:"Imaj7"}, 
+                {n:0, t:"add9", g:"Iadd9"}, {n:9, t:"m", g:"vi"}, 
+                {n:9, t:"m7", g:"vi7"}
+            ];
+            const capa4_sec = [
+                {n:9, t:"7", g:"V7/ii"}, {n:0, t:"7", g:"V7/IV"}, 
+                {n:2, t:"7", g:"V7/V"}, {n:4, t:"7", g:"V7/vi"}
+            ];
+            const capa5_obj = [
+                {n:2, t:"m7", g:"ii7"}, {n:5, t:"maj7", g:"IVmaj7"}, 
+                {n:7, t:"7", g:"V7"}, {n:9, t:"m7", g:"vi7"}
+            ];
+            const capa6_inter = [
+                {n:5, t:"m", g:"iv"}, {n:5, t:"m6", g:"iv6"}, 
+                {n:8, t:"maj7", g:"bVImaj7"}, {n:10, t:"7", g:"bVII7"},
+                {n:1, t:"7", g:"SubV7"}, {n:7, t:"7b9", g:"V7b9"}, 
+                {n:7, t:"7#9", g:"V7alt"}
+            ];
+            const capa7_fin = [
+                {n:0, t:"Mayor", g:"I"}, {n:0, t:"maj7", g:"Imaj7"}, 
+                {n:0, t:"add9", g:"Iadd9"}, {n:0, t:"6/9", g:"I6/9"}
+            ];
 
+            // ESTRUCTURA DEL MAPA: Toda progresión termina en la Capa 7 (Tónica)
             let anillos = [
-                { r: 250,  n: 6,  banco: diatonic_base,  isPort: false }, 
-                { r: 500,  n: 10, banco: diatonic_color, isPort: false }, 
-                { r: 750,  n: 12, banco: tension_suave,  isPort: false }, 
-                { r: 1000, n: 14, banco: tension_media,  isPort: false }, 
-                { r: 1250, n: 8,  banco: puertos,        isPort: true  }, 
-                { r: 1500, n: 16, banco: tension_alta,   isPort: false }, 
-                { r: 1750, n: 10, banco: puertos,        isPort: true  }  
+                { r: 250,  n: 8,  banco: capa1_elab,  isPort: false }, 
+                { r: 500,  n: 10, banco: capa2_dom,   isPort: false }, 
+                { r: 750,  n: 8,  banco: capa3_res,   isPort: false }, 
+                { r: 1000, n: 12, banco: capa4_sec,   isPort: false }, 
+                { r: 1250, n: 12, banco: capa5_obj,   isPort: false }, 
+                { r: 1500, n: 14, banco: capa6_inter, isPort: false }, 
+                { r: 1750, n: 10, banco: capa7_fin,   isPort: true  }  
             ];
 
             let ringStartIds = [1];
             
             anillos.forEach((anillo, index) => {
-                let currentRingStart = idCounter;
                 let angleStep = (Math.PI * 2) / anillo.n;
                 let phaseShift = (index % 2 === 0) ? 0 : (angleStep / 2);
 
@@ -622,54 +645,19 @@
                     let x = cx + anillo.r * Math.cos(angle);
                     let y = cy + anillo.r * Math.sin(angle);
 
-                    let prevRingNodes = arbolActual.filter(n => n.ring === index);
-                    let nearestParents = [];
-                    if (prevRingNodes.length > 0) {
-                        nearestParents = prevRingNodes.map(n => {
-                            return { nota: n.nota, tipo: n.tipo, dist: Math.hypot(n.x - x, n.y - y) };
-                        }).sort((a, b) => a.dist - b.dist).slice(0, 2);
-                    }
-
-                    let dataAcorde;
-                    let tipoFormateado;
-                    let acordeStr;
-                    let attempts = 0;
-
-                    do {
-                        dataAcorde = anillo.banco[Math.floor(Math.random() * anillo.banco.length)];
-                        tipoFormateado = formatearTipoAcorde(dataAcorde.t);
-                        acordeStr = getNotaTranspuesta(raiz, dataAcorde.n) + tipoFormateado;
-
-                        let isRepeated = false;
-
-                        if (i > 0) {
-                            let prevNode = arbolActual[arbolActual.length - 1];
-                            if (acordeStr === (prevNode.nota + prevNode.tipo)) isRepeated = true;
-                        }
-
-                        if (i === anillo.n - 1 && anillo.n > 1) {
-                            let firstNode = arbolActual[currentRingStart];
-                            if (acordeStr === (firstNode.nota + firstNode.tipo)) isRepeated = true;
-                        }
-
-                        for (let parent of nearestParents) {
-                            if (acordeStr === (parent.nota + parent.tipo)) {
-                                isRepeated = true;
-                            }
-                        }
-
-                        if (!isRepeated) break;
-                        attempts++;
-                    } while (attempts < 15);
-
+                    let dataAcorde = anillo.banco[Math.floor(Math.random() * anillo.banco.length)];
+                    let tipoFormateado = formatearTipoAcorde(dataAcorde.t);
+                    
+                    // Asignación inteligente de colores según la función armónica real
                     let col = COLORES.subdominante; 
-                    if (dataAcorde.g === "I" || dataAcorde.g.includes("vi") || dataAcorde.g.includes("iii")) {
+                    let g = dataAcorde.g;
+                    if (g === "I" || g === "Imaj7" || g === "Iadd9" || g === "I6/9" || g === "vi" || g === "vi7" || g === "iii" || g === "iii7") {
                         col = COLORES.tonica;
-                    } else if (tipoFormateado.includes("7") || tipoFormateado.includes("dim") || tipoFormateado.includes("aug") || tipoFormateado.includes("9") || tipoFormateado.includes("13")) {
-                        if (tipoFormateado === "m7" || tipoFormateado === "maj7" || tipoFormateado === "m9" || tipoFormateado === "maj9") {
+                    } else if (g.includes("V") || g.includes("vii°") || g.includes("bVII")) {
+                        if (g.includes("IV") && !g.includes("V7/")) { 
                             col = COLORES.subdominante;
                         } else {
-                            col = COLORES.dominante; 
+                            col = COLORES.dominante;
                         }
                     }
                     if (anillo.isPort) col = COLORES.tonica;
@@ -684,33 +672,30 @@
                 ringStartIds.push(idCounter);
             });
 
-            // --- REGLA DE ORO: DIRECCIÓN Y ANTI-NODOS AISLADOS ---
+            // --- REGLA DE ORO DIRECCIONAL: PADRE -> HIJO CON CERO AISLAMIENTO ---
             for (let r = 1; r < anillos.length; r++) {
-                let currentRingNodes = arbolActual.filter(n => n.ring === r + 1);
-                let prevRingNodes = arbolActual.filter(n => n.ring === r);
+                let currentRingNodes = arbolActual.filter(n => n.ring === r + 1); // Hijos
+                let prevRingNodes = arbolActual.filter(n => n.ring === r);        // Padres
 
-                let padresConHijos = new Set(); // Registramos quiénes ya tienen descendencia
+                let padresConHijos = new Set(); 
 
+                // PASO 1: Cada hijo elige a su mejor padre
                 currentRingNodes.forEach(nodoActual => {
-                    // PASO 1: El hijo busca a los 2 padres más cercanos
                     let nearestPhysical = prevRingNodes.map(n => {
                         return { id: n.id, n: n, dist: Math.hypot(n.x - nodoActual.x, n.y - nodoActual.y) };
                     }).sort((a, b) => a.dist - b.dist).slice(0, 2);
 
-                    // PASO 2: Se queda con el que mejor suena armónicamente
                     let bestParent = nearestPhysical.sort((a, b) => {
                         return calcularDistanciaArmonica(a.n, nodoActual) - calcularDistanciaArmonica(b.n, nodoActual);
                     })[0];
 
-                    // Trazamos la línea DESDE EL PADRE HACIA EL HIJO para que la flecha apunte bien
                     conexionesActuales.push([bestParent.id, nodoActual.id]);
-                    padresConHijos.add(bestParent.id); // Este padre ya cumplió, tiene descendencia
+                    padresConHijos.add(bestParent.id); 
                 });
 
-                // PASO 3: ANTI-AISLAMIENTO. Revisamos el anillo anterior. ¿Algún acorde se quedó sin conectar hacia adelante?
+                // PASO 2: Anti-Aislamiento. Si algún padre quedó huérfano, lo obligamos a avanzar al mejor hijo posible
                 prevRingNodes.forEach(padre => {
                     if (!padresConHijos.has(padre.id)) {
-                        // Si está aislado, buscamos el hijo más lógico (por distancia + armonía) y forzamos la conexión
                         let bestChild = currentRingNodes.map(hijo => {
                             let distFisica = Math.hypot(padre.x - hijo.x, padre.y - hijo.y);
                             let pesoArm = calcularDistanciaArmonica(padre, hijo);
@@ -724,12 +709,12 @@
                 });
             }
 
-            // Conectar el centro (Raíz) con el primer anillo (del Centro hacia afuera)
+            // Conectar el Centro con el Anillo 1
             for (let i = ringStartIds[0]; i < ringStartIds[1]; i++) {
                 conexionesActuales.push([0, i]);
             }
 
-            // DIBUJAR FLECHAS Y NODOS
+            // Renderizado Visual
             conexionesActuales.forEach(par => {
                 let nodoPadre = arbolActual.find(n => n.id === par[0]);
                 let nodoHijo = arbolActual.find(n => n.id === par[1]);
@@ -741,15 +726,14 @@
             });
         }
 
-        // --- DIBUJADO DE LÍNEAS CON FLECHAS DIRECCIONALES ---
+        // --- SISTEMA DE FLECHAS Y GEOMETRÍA EXACTA ---
         function dibujarLineaSVG(x1, y1, x2, y2, colorNeon) {
             let svg = document.getElementById('svg-lineas');
             
-            // Creamos un ID único para la flecha según su color
             let colorHex = colorNeon.replace('#', '');
             let markerId = 'arrow-' + colorHex;
             
-            // Si la flecha de este color no existe, la inyectamos dinámicamente
+            // Inyectar la flecha si no existe
             if (!document.getElementById(markerId)) {
                 let defs = svg.querySelector('defs');
                 if (!defs) {
@@ -759,31 +743,31 @@
                 let marker = document.createElementNS("http://www.w3.org/2000/svg", "marker");
                 marker.setAttribute("id", markerId);
                 marker.setAttribute("viewBox", "0 0 10 10");
-                marker.setAttribute("refX", "8"); // Alinea la punta de la flecha con el final de la línea
+                marker.setAttribute("refX", "9"); // Ajuste exacto para la punta de la flecha
                 marker.setAttribute("refY", "5");
-                marker.setAttribute("markerWidth", "6");
-                marker.setAttribute("markerHeight", "6");
+                marker.setAttribute("markerWidth", "5");
+                marker.setAttribute("markerHeight", "5");
                 marker.setAttribute("orient", "auto"); 
                 
                 let path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-                path.setAttribute("d", "M 0 0 L 8 5 L 0 10 z"); // Triángulo perfecto de neón
+                path.setAttribute("d", "M 0 0 L 10 5 L 0 10 z"); 
                 path.setAttribute("fill", colorNeon);
                 marker.appendChild(path);
                 defs.appendChild(marker);
             }
 
-            // Matemática para que la línea no pise al nodo circular (nodos radio 50px)
             let dx = x2 - x1;
             let dy = y2 - y1;
             let dist = Math.hypot(dx, dy);
             
-            if (dist < 60) return; // Evita bugs visuales si dos nodos terminan muy juntos
+            if (dist < 60) return; 
 
-            let paddingTarget = 62; // Frena la línea 62 píxeles antes del centro del hijo (para dejar lugar a la flecha)
+            // Trigonometría para que la línea no atraviese los nodos
+            let paddingTarget = 53; // Frena la flecha justo en el borde del nodo hijo
             let endX = x2 - (dx / dist) * paddingTarget;
             let endY = y2 - (dy / dist) * paddingTarget;
             
-            let paddingStart = 50; // Arranca la línea desde el borde del padre, no desde su centro
+            let paddingStart = 50; // Arranca la línea justo en el borde del nodo padre
             let startX = x1 + (dx / dist) * paddingStart;
             let startY = y1 + (dy / dist) * paddingStart;
 
@@ -793,9 +777,9 @@
             linea.setAttribute("x2", endX);
             linea.setAttribute("y2", endY);
             linea.setAttribute("stroke", colorNeon);
-            linea.setAttribute("stroke-opacity", "0.55"); 
+            linea.setAttribute("stroke-opacity", "0.5"); 
             linea.setAttribute("stroke-width", "3");
-            linea.setAttribute("marker-end", `url(#${markerId})`); // Le clavamos la flecha en la punta
+            linea.setAttribute("marker-end", `url(#${markerId})`); 
             linea.style.filter = `drop-shadow(0px 0px 5px ${colorNeon})`; 
             svg.appendChild(linea);
         }
