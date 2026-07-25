@@ -384,7 +384,6 @@
             <button class="btn-icono" onclick="volverAlInicio()">⟵</button>
             <div style="display: flex; align-items: center; justify-content: center;">
                 <span id="titulo-arbol">C Mayor</span>
-                <!-- BOTOÓN DE CENTRADO ACTUALIZADO (5000, 5000) -->
                 <button class="btn-icono" style="margin-left: 15px; font-size: 1.2em; border: 1px solid rgba(255,255,255,0.2); border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;" onclick="centrarCamara(5000, 5000, 1.0)">🎯</button>
             </div>
             <button class="btn-icono" onclick="prepararGuardado()">💾</button>
@@ -555,14 +554,11 @@
 
             construirMandalaExtendido(notaSeleccionada, tipoVisual);
             
-            // CENTRO ACTUALIZADO (5000, 5000)
             centrarCamara(5000, 5000, 1.0);
         }
 
         // --- EL CEREBRO DE TEORÍA MUSICAL ---
         function calcularDistanciaArmonica(n1, n2) {
-            let distFisica = Math.hypot(n1.x - n2.x, n1.y - n2.y);
-            
             let i1 = NOTAS.indexOf(n1.nota);
             let i2 = NOTAS.indexOf(n2.nota);
             let diffUp = (i2 - i1 + 12) % 12; 
@@ -577,29 +573,21 @@
                     penalizacion += 10000;
                 }
             }
-            
             if ((t1.includes("dim") || t1.includes("m7b5")) && (t2.includes("dim") || t2.includes("m7b5") || t2.includes("aug"))) {
                 penalizacion += 10000;
             }
-            
             if (diffUp === 6 && !t1.includes("7") && !t2.includes("7")) {
                 penalizacion += 5000;
             }
+            if (diffUp === 5 || diffUp === 7) penalizacion -= 2000; 
+            if (diffUp === 3 || diffUp === 4 || diffUp === 8 || diffUp === 9) penalizacion -= 1000; 
 
-            if (diffUp === 5 || diffUp === 7) {
-                penalizacion -= 2000; 
-            }
-            if (diffUp === 3 || diffUp === 4 || diffUp === 8 || diffUp === 9) {
-                penalizacion -= 1000; 
-            }
-
-            return Math.max(0, distFisica + penalizacion);
+            return penalizacion;
         }
 
         function construirMandalaExtendido(raiz, tipo) {
             arbolActual = [];
             conexionesActuales = [];
-            // CENTRO DEL MUNDO ACTUALIZADO (5000, 5000)
             let cx = 5000, cy = 5000, idCounter = 0;
 
             arbolActual.push({ id: idCounter++, x: cx, y: cy, nota: raiz, tipo: tipo, grado: "I", color: COLORES.tonica, isPort: true, ring: 0 });
@@ -611,17 +599,15 @@
             const tension_alta = [{n:7, t:"7b9", g:"V7b9"}, {n:7, t:"7#9", g:"V7alt"}, {n:1, t:"7", g:"SubV7"}, {n:10, t:"13", g:"bVII13"}];
             const puertos = [{n:0, t:"Mayor", g:"I"}, {n:0, t:"add9", g:"I"}, {n:0, t:"maj7", g:"I"}, {n:0, t:"6/9", g:"I"}];
 
-            // RADIOS COMPACTADOS (saltos de 400px en vez de 1400px)
+            // REDUCCIÓN DRÁSTICA DE NODOS PARA MAYOR LIMPIEZA VISUAL
             let anillos = [
-                { r: 400,   n: 10, banco: diatonic_base,  isPort: false }, 
-                { r: 800,   n: 16, banco: diatonic_color, isPort: false }, 
-                { r: 1200,  n: 20, banco: tension_suave,  isPort: false }, 
-                { r: 1600,  n: 24, banco: diatonic_color, isPort: false }, 
-                { r: 2000,  n: 16, banco: puertos,        isPort: true  }, 
-                { r: 2400,  n: 28, banco: tension_media,  isPort: false }, 
-                { r: 2800,  n: 32, banco: tension_alta,   isPort: false }, 
-                { r: 3200,  n: 24, banco: diatonic_color, isPort: false }, 
-                { r: 3600,  n: 16, banco: puertos,        isPort: true  }  
+                { r: 500,  n: 6,  banco: diatonic_base,  isPort: false }, 
+                { r: 1000, n: 10, banco: diatonic_color, isPort: false }, 
+                { r: 1500, n: 12, banco: tension_suave,  isPort: false }, 
+                { r: 2000, n: 14, banco: tension_media,  isPort: false }, 
+                { r: 2500, n: 8,  banco: puertos,        isPort: true  }, 
+                { r: 3000, n: 16, banco: tension_alta,   isPort: false }, 
+                { r: 3500, n: 10, banco: puertos,        isPort: true  }  
             ];
 
             let ringStartIds = [1];
@@ -636,6 +622,7 @@
                     let x = cx + anillo.r * Math.cos(angle);
                     let y = cy + anillo.r * Math.sin(angle);
 
+                    // Buscar padres cercanos para evitar repeticiones
                     let prevRingNodes = arbolActual.filter(n => n.ring === index);
                     let nearestParents = [];
                     if (prevRingNodes.length > 0) {
@@ -698,46 +685,30 @@
                 ringStartIds.push(idCounter);
             });
 
-            // 1. CONEXIONES LATERALES
-            // UMBRAL ACTUALIZADO: de 8000 a 2500 por la reducción de radios
-            anillos.forEach((anillo, index) => {
-                let startId = ringStartIds[index];
-                let endId = ringStartIds[index + 1] - 1;
-                for (let i = startId; i < endId; i += 2) {
-                    let nodoA = arbolActual[i];
-                    let nodoB = arbolActual[i + 1];
-                    if (calcularDistanciaArmonica(nodoA, nodoB) < 2500) {
-                        conexionesActuales.push([i, i + 1]);
-                    }
-                }
-            });
-
-            // Del Núcleo al Anillo 1
-            for (let i = ringStartIds[0]; i < ringStartIds[1]; i++) {
-                conexionesActuales.push([0, i]);
-            }
-
-            // 2. CONEXIONES RADIALES
-            // UMBRAL ACTUALIZADO: de 8000 a 2500
+            // --- CERO LÍNEAS CRUZADAS: SOLO CONEXIONES ESTRICTAS DE PADRE A HIJO ---
             for (let r = 1; r < anillos.length; r++) {
                 let currentRingNodes = arbolActual.filter(n => n.ring === r + 1);
                 let prevRingNodes = arbolActual.filter(n => n.ring === r);
 
                 currentRingNodes.forEach(nodoActual => {
+                    // Busca el padre armónico ideal (mezcla de distancia física + lógica musical)
                     let nearest = prevRingNodes.map(n => {
-                        return { id: n.id, dist: calcularDistanciaArmonica(n, nodoActual) };
-                    }).sort((a, b) => a.dist - b.dist);
+                        let distFisica = Math.hypot(n.x - nodoActual.x, n.y - nodoActual.y);
+                        let pesoArmonico = calcularDistanciaArmonica(n, nodoActual);
+                        return { id: n.id, score: distFisica + pesoArmonico };
+                    }).sort((a, b) => a.score - b.score);
 
+                    // Conecta SOLO al mejor padre, eliminando la telaraña
                     conexionesActuales.push([nodoActual.id, nearest[0].id]);
-                    
-                    if(nearest.length > 1 && Math.random() > 0.3) {
-                        if (nearest[1].dist < 2500) {
-                            conexionesActuales.push([nodoActual.id, nearest[1].id]);
-                        }
-                    }
                 });
             }
 
+            // Conectar el centro (Raíz) con el primer anillo
+            for (let i = ringStartIds[0]; i < ringStartIds[1]; i++) {
+                conexionesActuales.push([0, i]);
+            }
+
+            // DIBUJAR TODO
             conexionesActuales.forEach(par => {
                 let nodoA = arbolActual.find(n => n.id === par[0]);
                 let nodoB = arbolActual.find(n => n.id === par[1]);
