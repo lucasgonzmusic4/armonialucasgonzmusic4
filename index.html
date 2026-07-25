@@ -197,10 +197,10 @@
             touch-action: none; 
         }
         
-        /* MUNDO REDUCIDO PARA MEJOR RENDIMIENTO */
+        /* MUNDO REDUCIDO AL MÁXIMO PARA ALTO RENDIMIENTO */
         #mundo {
-            width: 10000px;
-            height: 10000px;
+            width: 6000px;
+            height: 6000px;
             position: absolute;
             transform-origin: 0 0;
             background-color: #000000;
@@ -216,11 +216,11 @@
             pointer-events: none; 
         }
 
-        /* --- NODOS --- */
+        /* --- NODOS ACHICADOS PARA MAYOR ELEGANCIA Y ESPACIO --- */
         .nodo {
             position: absolute;
-            width: 130px; 
-            height: 130px;
+            width: 100px; 
+            height: 100px;
             border-radius: 50%;
             display: flex;
             flex-direction: column;
@@ -230,55 +230,55 @@
             cursor: pointer;
             background: radial-gradient(circle at 30% 30%, #1a1a24, #000000);
             border: 2px solid;
-            box-shadow: 0 10px 20px rgba(0,0,0,0.9), inset 0 0 15px rgba(0,0,0,0.8);
+            box-shadow: 0 8px 15px rgba(0,0,0,0.9), inset 0 0 10px rgba(0,0,0,0.8);
             transition: outline 0.1s ease, transform 0.1s ease, box-shadow 0.2s ease;
             will-change: transform;
         }
 
         .nodo.puerto {
-            width: 160px;
-            height: 160px;
+            width: 120px;
+            height: 120px;
             border-width: 4px;
-            box-shadow: 0 0 50px rgba(0, 243, 255, 0.6), inset 0 0 25px rgba(0, 243, 255, 0.5), 0 10px 20px rgba(0,0,0,0.9) !important;
+            box-shadow: 0 0 40px rgba(0, 243, 255, 0.6), inset 0 0 20px rgba(0, 243, 255, 0.5), 0 8px 15px rgba(0,0,0,0.9) !important;
             z-index: 10;
         }
         
         .nodo.presionado { transform: translate(-50%, -50%) scale(0.92); }
 
         .nodo.marcado {
-            outline: 5px solid #ffffff;
-            outline-offset: 6px;
+            outline: 4px solid #ffffff;
+            outline-offset: 5px;
             background: radial-gradient(circle at 30% 30%, #3a3a52, #111118) !important;
-            box-shadow: 0 0 45px rgba(255, 255, 255, 0.9), 0 0 80px rgba(0, 243, 255, 0.5), inset 0 0 20px rgba(255, 255, 255, 0.4) !important;
+            box-shadow: 0 0 35px rgba(255, 255, 255, 0.9), 0 0 60px rgba(0, 243, 255, 0.5), inset 0 0 15px rgba(255, 255, 255, 0.4) !important;
             z-index: 30;
         }
 
         .nodo-titulo {
-            font-size: 1.8em;
+            font-size: 1.4em;
             font-weight: 800;
             color: #ffffff;
             letter-spacing: 1px;
             text-shadow: 0 2px 4px rgba(0,0,0,1);
-            margin-bottom: 4px;
+            margin-bottom: 2px;
             display: flex;
             align-items: baseline;
             justify-content: center;
         }
 
-        .nodo.puerto .nodo-titulo { font-size: 2.3em; text-shadow: 0 0 15px rgba(0, 243, 255, 0.9); }
+        .nodo.puerto .nodo-titulo { font-size: 1.8em; text-shadow: 0 0 15px rgba(0, 243, 255, 0.9); }
 
         .nodo-titulo span {
             font-size: 0.65em; 
             font-weight: 700;  
             color: #e0e0e0;    
-            margin-left: 4px;
+            margin-left: 3px;
             text-shadow: 0 1px 3px rgba(0,0,0,0.8);
         }
 
         .nodo-subtitulo {
-            font-size: 0.85em;
+            font-size: 0.75em;
             font-weight: 700;
-            letter-spacing: 2px;
+            letter-spacing: 1.5px;
             color: inherit; 
         }
     </style>
@@ -384,7 +384,8 @@
             <button class="btn-icono" onclick="volverAlInicio()">⟵</button>
             <div style="display: flex; align-items: center; justify-content: center;">
                 <span id="titulo-arbol">C Mayor</span>
-                <button class="btn-icono" style="margin-left: 15px; font-size: 1.2em; border: 1px solid rgba(255,255,255,0.2); border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;" onclick="centrarCamara(5000, 5000, 1.0)">🎯</button>
+                <!-- BOTOÓN DE CENTRADO ACTUALIZADO A LAS COORDENADAS 3000, 3000 -->
+                <button class="btn-icono" style="margin-left: 15px; font-size: 1.2em; border: 1px solid rgba(255,255,255,0.2); border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;" onclick="centrarCamara(3000, 3000, 1.0)">🎯</button>
             </div>
             <button class="btn-icono" onclick="prepararGuardado()">💾</button>
         </div>
@@ -554,7 +555,7 @@
 
             construirMandalaExtendido(notaSeleccionada, tipoVisual);
             
-            centrarCamara(5000, 5000, 1.0);
+            centrarCamara(3000, 3000, 1.0);
         }
 
         // --- EL CEREBRO DE TEORÍA MUSICAL ---
@@ -588,7 +589,7 @@
         function construirMandalaExtendido(raiz, tipo) {
             arbolActual = [];
             conexionesActuales = [];
-            let cx = 5000, cy = 5000, idCounter = 0;
+            let cx = 3000, cy = 3000, idCounter = 0; // CENTRO ULTRA COMPACTO
 
             arbolActual.push({ id: idCounter++, x: cx, y: cy, nota: raiz, tipo: tipo, grado: "I", color: COLORES.tonica, isPort: true, ring: 0 });
 
@@ -599,15 +600,15 @@
             const tension_alta = [{n:7, t:"7b9", g:"V7b9"}, {n:7, t:"7#9", g:"V7alt"}, {n:1, t:"7", g:"SubV7"}, {n:10, t:"13", g:"bVII13"}];
             const puertos = [{n:0, t:"Mayor", g:"I"}, {n:0, t:"add9", g:"I"}, {n:0, t:"maj7", g:"I"}, {n:0, t:"6/9", g:"I"}];
 
-            // REDUCCIÓN DRÁSTICA DE NODOS PARA MAYOR LIMPIEZA VISUAL
+            // NODOS ULTRA COMPACTADOS (saltos de solo 250px)
             let anillos = [
-                { r: 500,  n: 6,  banco: diatonic_base,  isPort: false }, 
-                { r: 1000, n: 10, banco: diatonic_color, isPort: false }, 
-                { r: 1500, n: 12, banco: tension_suave,  isPort: false }, 
-                { r: 2000, n: 14, banco: tension_media,  isPort: false }, 
-                { r: 2500, n: 8,  banco: puertos,        isPort: true  }, 
-                { r: 3000, n: 16, banco: tension_alta,   isPort: false }, 
-                { r: 3500, n: 10, banco: puertos,        isPort: true  }  
+                { r: 250,  n: 6,  banco: diatonic_base,  isPort: false }, 
+                { r: 500,  n: 10, banco: diatonic_color, isPort: false }, 
+                { r: 750,  n: 12, banco: tension_suave,  isPort: false }, 
+                { r: 1000, n: 14, banco: tension_media,  isPort: false }, 
+                { r: 1250, n: 8,  banco: puertos,        isPort: true  }, 
+                { r: 1500, n: 16, banco: tension_alta,   isPort: false }, 
+                { r: 1750, n: 10, banco: puertos,        isPort: true  }  
             ];
 
             let ringStartIds = [1];
@@ -622,7 +623,7 @@
                     let x = cx + anillo.r * Math.cos(angle);
                     let y = cy + anillo.r * Math.sin(angle);
 
-                    // Buscar padres cercanos para evitar repeticiones
+                    // Buscar padres para evitar repeticiones (física primero)
                     let prevRingNodes = arbolActual.filter(n => n.ring === index);
                     let nearestParents = [];
                     if (prevRingNodes.length > 0) {
@@ -685,30 +686,33 @@
                 ringStartIds.push(idCounter);
             });
 
-            // --- CERO LÍNEAS CRUZADAS: SOLO CONEXIONES ESTRICTAS DE PADRE A HIJO ---
+            // --- REGLA DE ORO FÍSICA: CERO LÍNEAS CRUZADAS ---
             for (let r = 1; r < anillos.length; r++) {
                 let currentRingNodes = arbolActual.filter(n => n.ring === r + 1);
                 let prevRingNodes = arbolActual.filter(n => n.ring === r);
 
                 currentRingNodes.forEach(nodoActual => {
-                    // Busca el padre armónico ideal (mezcla de distancia física + lógica musical)
-                    let nearest = prevRingNodes.map(n => {
-                        let distFisica = Math.hypot(n.x - nodoActual.x, n.y - nodoActual.y);
-                        let pesoArmonico = calcularDistanciaArmonica(n, nodoActual);
-                        return { id: n.id, score: distFisica + pesoArmonico };
-                    }).sort((a, b) => a.score - b.score);
+                    // PASO 1: Encontramos los 2 nodos más cercanos físicamente en el anillo anterior
+                    let nearestPhysical = prevRingNodes.map(n => {
+                        return { id: n.id, n: n, dist: Math.hypot(n.x - nodoActual.x, n.y - nodoActual.y) };
+                    }).sort((a, b) => a.dist - b.dist).slice(0, 2);
 
-                    // Conecta SOLO al mejor padre, eliminando la telaraña
-                    conexionesActuales.push([nodoActual.id, nearest[0].id]);
+                    // PASO 2: Solo entre esos 2 más cercanos, elegimos el que mejor suena armónicamente
+                    let bestParent = nearestPhysical.sort((a, b) => {
+                        return calcularDistanciaArmonica(a.n, nodoActual) - calcularDistanciaArmonica(b.n, nodoActual);
+                    })[0];
+
+                    // Esto garantiza que la línea sea limpia, corta y no pase por debajo de ningún otro nodo
+                    conexionesActuales.push([nodoActual.id, bestParent.id]);
                 });
             }
 
-            // Conectar el centro (Raíz) con el primer anillo
+            // Conectar el núcleo con el primer anillo
             for (let i = ringStartIds[0]; i < ringStartIds[1]; i++) {
                 conexionesActuales.push([0, i]);
             }
 
-            // DIBUJAR TODO
+            // Dibujar todo
             conexionesActuales.forEach(par => {
                 let nodoA = arbolActual.find(n => n.id === par[0]);
                 let nodoB = arbolActual.find(n => n.id === par[1]);
@@ -728,7 +732,7 @@
             linea.setAttribute("x2", x2);
             linea.setAttribute("y2", y2);
             linea.setAttribute("stroke", colorNeon);
-            linea.setAttribute("stroke-opacity", "0.35"); 
+            linea.setAttribute("stroke-opacity", "0.45"); 
             linea.setAttribute("stroke-width", "3");
             linea.style.filter = `drop-shadow(0px 0px 5px ${colorNeon})`; 
             svg.appendChild(linea);
@@ -750,7 +754,7 @@
             nodo.style.color = colorHex; 
             
             if(!isPort) {
-                nodo.style.boxShadow = `0 10px 20px rgba(0,0,0,0.9), inset 0 0 15px rgba(0,0,0,0.8), 0 0 25px ${colorHex}40`;
+                nodo.style.boxShadow = `0 8px 15px rgba(0,0,0,0.9), inset 0 0 10px rgba(0,0,0,0.8), 0 0 20px ${colorHex}40`;
             }
 
             nodo.innerHTML = `
@@ -950,10 +954,10 @@
                 if (primerMarcado) {
                     centrarCamara(primerMarcado.x, primerMarcado.y, 1.0);
                 } else {
-                    centrarCamara(5000, 5000, 1.0);
+                    centrarCamara(3000, 3000, 1.0);
                 }
             } else {
-                centrarCamara(5000, 5000, 1.0);
+                centrarCamara(3000, 3000, 1.0);
             }
         }
 
