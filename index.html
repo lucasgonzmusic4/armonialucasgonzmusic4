@@ -11,6 +11,10 @@
     <!-- Enlaces al ícono y configuración de la app -->
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icono.png">
+    
+    <!-- LIBRERÍA SWEETALERT2 PARA CARTELES PROFESIONALES -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
     <style>
         /* --- ESTILOS GENERALES --- */
         html, body {
@@ -832,11 +836,19 @@
             contenedor.appendChild(nodo);
         }
 
-        // --- SISTEMA DE GUARDADO INTERNO ---
+        // --- SISTEMA DE GUARDADO INTERNO CON SWEETALERT2 ---
         function prepararGuardado() {
             let marcados = document.querySelectorAll('.nodo.marcado');
             if (marcados.length === 0) {
-                alert("Primero marcá algunos acordes manteniendo presionado sobre ellos.");
+                Swal.fire({
+                    title: 'Atención',
+                    text: 'Primero marcá algunos acordes manteniendo presionado sobre ellos.',
+                    icon: 'warning',
+                    background: '#1a1a1a',
+                    color: '#ffffff',
+                    confirmButtonColor: '#00f3ff',
+                    confirmButtonText: 'ENTENDIDO'
+                });
                 return;
             }
 
@@ -865,7 +877,15 @@
             let carpetaNueva = document.getElementById('input-nueva-carpeta').value.trim();
 
             if (!nombreProg) {
-                alert("Por favor ingresa un nombre para la progresión.");
+                Swal.fire({
+                    title: 'Nombre requerido',
+                    text: 'Por favor ingresa un nombre para la progresión.',
+                    icon: 'warning',
+                    background: '#1a1a1a',
+                    color: '#ffffff',
+                    confirmButtonColor: '#00f3ff',
+                    confirmButtonText: 'OK'
+                });
                 return;
             }
 
@@ -889,7 +909,19 @@
             });
 
             guardarDatos(datosDB);
-            cambiarPantalla('pantalla-arbol');
+            
+            // Cartel de éxito asincrónico 
+            Swal.fire({
+                title: '¡Guardado!',
+                text: 'Tu progresión se guardó correctamente.',
+                icon: 'success',
+                background: '#1a1a1a',
+                color: '#ffffff',
+                confirmButtonColor: '#00f3ff',
+                confirmButtonText: 'EXCELENTE'
+            }).then(() => {
+                cambiarPantalla('pantalla-arbol');
+            });
         }
 
         function abrirCarpetas() {
@@ -923,15 +955,29 @@
         }
 
         function borrarCarpetaCompleta(nombreCarpeta) {
-            if(!confirm("¿Borrar la carpeta completa y todas sus progresiones?")) return;
-            let datosDB = obtenerDatosGuardados();
-            if (nombreCarpeta === "General") {
-                datosDB["General"] = []; 
-            } else {
-                delete datosDB[nombreCarpeta];
-            }
-            guardarDatos(datosDB);
-            abrirCarpetas();
+            Swal.fire({
+                title: '¿Estás seguro?',
+                text: "Se borrará la carpeta completa y todas sus progresiones.",
+                icon: 'warning',
+                showCancelButton: true,
+                background: '#1a1a1a',
+                color: '#ffffff',
+                confirmButtonColor: '#ff00ff',
+                cancelButtonColor: '#444',
+                confirmButtonText: 'SÍ, BORRAR',
+                cancelButtonText: 'CANCELAR'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    let datosDB = obtenerDatosGuardados();
+                    if (nombreCarpeta === "General") {
+                        datosDB["General"] = []; 
+                    } else {
+                        delete datosDB[nombreCarpeta];
+                    }
+                    guardarDatos(datosDB);
+                    abrirCarpetas();
+                }
+            });
         }
 
         function abrirContenidoCarpeta(nombreCarpeta) {
@@ -960,11 +1006,25 @@
         }
 
         function borrarProgresion(nombreCarpeta, index) {
-            if(!confirm("¿Borrar esta progresión?")) return;
-            let datosDB = obtenerDatosGuardados();
-            datosDB[nombreCarpeta].splice(index, 1);
-            guardarDatos(datosDB);
-            abrirContenidoCarpeta(nombreCarpeta);
+            Swal.fire({
+                title: '¿Borrar progresión?',
+                text: "No vas a poder recuperar esta progresión.",
+                icon: 'warning',
+                showCancelButton: true,
+                background: '#1a1a1a',
+                color: '#ffffff',
+                confirmButtonColor: '#ff00ff',
+                cancelButtonColor: '#444',
+                confirmButtonText: 'SÍ, BORRAR',
+                cancelButtonText: 'CANCELAR'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    let datosDB = obtenerDatosGuardados();
+                    datosDB[nombreCarpeta].splice(index, 1);
+                    guardarDatos(datosDB);
+                    abrirContenidoCarpeta(nombreCarpeta);
+                }
+            });
         }
 
         function abrirProgresionGuardada(nombreCarpeta, index) {
